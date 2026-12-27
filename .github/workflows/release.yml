@@ -1,0 +1,47 @@
+# Builds the Arch package of a version tag (v1.0.0) and publishes it as a
+# release, where the pacman repository picks it up.
+name: release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  arch:
+    runs-on: ubuntu-24.04
+    container: archlinux:base-devel
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+    steps:
+      # git comes before the checkout, which has no history or tags without it
+      - name: build tools
+        timeout-minutes: 10
+        run: pacman -Syu --noconfirm --needed git github-cli
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      # makepkg refuses to run as root
+      - name: build user
+        run: |
+          useradd -m builder
+          chown -R builder: .
+          git config --system --add safe.directory '*'
+      # --nodeps: the dependencies are only needed to run it
+      - name: package
+        run: runuser -u builder -- makepkg -D packaging/arch --nodeps --noconfirm
+      - name: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          gh release create "$TAG" "packaging/arch/kde-taskbar-sync-${TAG#v}-1-any.pkg.tar.zst" \
+            --verify-tag --title "${TAG#v}" --generate-notes
