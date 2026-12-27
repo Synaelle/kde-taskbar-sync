@@ -1,0 +1,29 @@
+# Maintainer: Synaelle <synaelle@protonmail.com>
+
+pkgname=kde-taskbar-sync
+pkgver=1.0.0
+pkgrel=1
+pkgdesc='Keeps the pinned apps of every KDE Plasma taskbar the same'
+arch=('any')
+url='https://github.com/Synaelle/kde-taskbar-sync'
+license=('MIT')
+depends=('plasma-workspace' 'python' 'systemd')
+makedepends=('git')
+# built from the last commit of the repository this file is in
+source=("$pkgname::git+file://$(git rev-parse --show-toplevel)")
+sha256sums=('SKIP')
+
+# 1.0.0 for a release, 1.0.0.r2.gabcdef12 for the second commit after it
+pkgver() {
+  cd "$pkgname"
+  git describe --tags --match 'v*' --abbrev=8 | sed 's/^v//; s/-\([0-9]*\)-g/.r\1.g/'
+}
+
+package() {
+  cd "$pkgname"
+  install -Dm755 plasma-pin-sync "$pkgdir/usr/bin/plasma-pin-sync"
+  # the service in the repository runs the copy in the home folder
+  sed 's|^ExecStart=.*|ExecStart=/usr/bin/plasma-pin-sync|' plasma-pin-sync.service |
+    install -Dm644 /dev/stdin "$pkgdir/usr/lib/systemd/user/plasma-pin-sync.service"
+  install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}
