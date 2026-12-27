@@ -6,7 +6,16 @@ Needs Plasma 6, Python 3 and systemd.
 
 ## Install
 
-Clone your main panel once per monitor (right-click the panel, Show Panel Configuration, Clone Panel), then run
+Clone your main panel once per monitor (right-click the panel, Show Panel Configuration, Clone Panel).
+
+On Arch Linux and CachyOS, add [my pacman repository](https://github.com/Synaelle/pacman-repo), then run
+
+```bash
+sudo pacman -Syu kde-taskbar-sync
+systemctl --user enable --now plasma-pin-sync.service
+```
+
+Anywhere else, run
 
 ```bash
 git clone https://github.com/Synaelle/kde-taskbar-sync
@@ -17,9 +26,18 @@ systemctl --user daemon-reload
 systemctl --user enable --now plasma-pin-sync.service
 ```
 
-To update, `git pull` and run the two `install` lines again, then `systemctl --user restart plasma-pin-sync.service`.
+To update that copy, `git pull` and run the two `install` lines again, then `systemctl --user restart plasma-pin-sync.service`.
 
 ## Uninstall
+
+For the pacman package, run
+
+```bash
+systemctl --user disable --now plasma-pin-sync.service
+sudo pacman -R kde-taskbar-sync
+```
+
+For a copy in your home folder, run
 
 ```bash
 systemctl --user disable --now plasma-pin-sync.service
